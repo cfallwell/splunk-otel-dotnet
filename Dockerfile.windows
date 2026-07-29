@@ -1,0 +1,44 @@
+# Windows auto-instrumentation image for the Splunk Distribution of
+# OpenTelemetry .NET.
+#
+# Ships the Splunk .NET auto-instrumentation Windows payload under
+# C:\autoinstrumentation. When used as a Kubernetes init container by the
+# OpenTelemetry Operator, the mutating webhook injects an xcopy command
+# that copies this tree onto a shared emptyDir volume the application
+# container mounts at C:\otel-auto-instrumentation-dotnet.
+#
+# Base image is windows/servercore:ltsc2022. Servercore (not nanoserver)
+# is required because this image also supports instrumentation of .NET
+# Framework 4.x workloads, which need the full Windows API surface.
+#
+# The operator injects the following env vars on the target application
+# container. Both CORECLR_* (modern .NET) and COR_* (.NET Framework 4.x)
+# families are set so the same injection covers either runtime:
+#   CORECLR_ENABLE_PROFILING=1
+#   CORECLR_PROFILER={918728DD-259F-4A6A-AC2B-B85E1B658318}
+#   CORECLR_PROFILER_PATH=C:\otel-auto-instrumentation-dotnet\win-x64\OpenTelemetry.AutoInstrumentation.Native.dll
+#   COR_ENABLE_PROFILING=1
+#   COR_PROFILER={918728DD-259F-4A6A-AC2B-B85E1B658318}
+#   COR_PROFILER_PATH=C:\otel-auto-instrumentation-dotnet\win-x64\OpenTelemetry.AutoInstrumentation.Native.dll
+#   DOTNET_STARTUP_HOOKS=C:\otel-auto-instrumentation-dotnet\net\OpenTelemetry.AutoInstrumentation.StartupHook.dll
+#   OTEL_DOTNET_AUTO_HOME=C:\otel-auto-instrumentation-dotnet
+#   OTEL_DOTNET_AUTO_PLUGINS=Splunk.OpenTelemetry.AutoInstrumentation.Plugin, Splunk.OpenTelemetry.AutoInstrumentation
+
+# escape=`
+
+FROM mcr.microsoft.com/windows/servercore:ltsc2022
+
+ARG RELEASE_VER
+
+LABEL org.opencontainers.image.source="https://github.com/signalfx/splunk-otel-dotnet"
+LABEL org.opencontainers.image.description="Splunk Distribution of OpenTelemetry .NET (Windows init container)"
+
+SHELL ["powershell", "-NoProfile", "-Command", "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue';"]
+
+WORKDIR C:\autoinstrumentation
+
+RUN Invoke-WebRequest `
+      -Uri ('https://github.com/signalfx/splunk-otel-dotnet/releases/download/{0}/splunk-opentelemetry-dotnet-windows.zip' -f $env:RELEASE_VER) `
+      -OutFile 'splunk-opentelemetry-dotnet-windows.zip' ; `
+    Expand-Archive -Path 'splunk-opentelemetry-dotnet-windows.zip' -DestinationPath 'C:\autoinstrumentation' -Force ; `
+    Remove-Item 'splunk-opentelemetry-dotnet-windows.zip'

@@ -7,6 +7,17 @@ This component adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased](https://github.com/signalfx/splunk-otel-dotnet/compare/v1.15.0...HEAD)
 
+### Added
+
+- Windows worker-node support for Kubernetes / AKS. A new
+  `Dockerfile.windows` produces a `windows/servercore:ltsc2022`-based
+  init-container image; the publish workflow now assembles a multi-OS
+  manifest list so the same `splunk-otel-dotnet:<version>` tag resolves
+  to `linux/amd64` or `windows/amd64` depending on node OS. Supports
+  both modern .NET (Core) 6+ and .NET Framework 4.6.2+ workloads. See
+  `docs/windows-support.md` for prerequisites, limitations, and sample
+  `Instrumentation` CR wiring.
+
 ## [1.15.0](https://github.com/signalfx/splunk-otel-dotnet/compare/v1.15.0)
 
 This release is built on top of [OpenTelemetry .NET Auto Instrumentation v1.16.0](https://github.com/open-telemetry/opentelemetry-dotnet-instrumentation/releases/tag/v1.16.0).
